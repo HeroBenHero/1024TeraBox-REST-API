@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Download Flow - 1024TeraboxCLI Docs</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Fira+Code&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/atom-one-dark.min.css">
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div style="display: flex; align-items: center;">
+                <button id="menu-toggle" class="menu-toggle"><i class="fas fa-bars"></i></button>
+                <a href="../index.html" class="logo">1024TeraboxCLI Docs</a>
+            </div>
+            <button id="theme-toggle" class="theme-toggle" title="Toggle Dark Mode">
+                <i class="fas fa-moon"></i>
+            </button>
+        </div>
+    </header>
+
+    <div class="container">
+        <nav class="sidebar">
+            <a href="../index.html" class="nav-item">Home</a><div class="nav-group">REST API Reference</div><a href="auth.html" class="nav-item">Authentication</a><a href="account.html" class="nav-item">Account Info</a><a href="list.html" class="nav-item">File Listing</a><a href="manager.html" class="nav-item">File Operations</a><a href="upload.html" class="nav-item">Upload Flow</a><a href="download.html" class="nav-item active">Download Flow</a><a href="share.html" class="nav-item">Sharing</a><a href="save.html" class="nav-item">Save / Transfer</a><a href="search.html" class="nav-item">Search</a><a href="trash.html" class="nav-item">Trash</a>
+        </nav>
+        <main class="main-content">
+            <h1>Download Flow</h1>
+<p>Downloading files from Terabox is a two-step process. First, you obtain a temporary download link (dlink), and then you download the content using that link with specific headers.</p>
+<h2>1. Get Download Link</h2>
+<p><strong>Endpoint</strong>: <code>GET /rest/2.0/pcs/file</code></p>
+<p>This request asks the server for the location of the file's binary data.</p>
+<h3>Parameters</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Type</th>
+<th style="text-align: left;">Required</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>method</code></td>
+<td style="text-align: left;">string</td>
+<td style="text-align: left;"><strong>Yes</strong></td>
+<td style="text-align: left;">Always <code>download</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>app_id</code></td>
+<td style="text-align: left;">string</td>
+<td style="text-align: left;"><strong>Yes</strong></td>
+<td style="text-align: left;">Always <code>250528</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>path</code></td>
+<td style="text-align: left;">string</td>
+<td style="text-align: left;"><strong>Yes</strong></td>
+<td style="text-align: left;">Full path of the file to download.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>jsToken</code></td>
+<td style="text-align: left;">string</td>
+<td style="text-align: left;"><strong>Yes</strong></td>
+<td style="text-align: left;">Your session security token.</td>
+</tr>
+</tbody>
+</table>
+<h3>Code Examples</h3>
+<p>=== "cURL"</p>
+<pre><code>```bash
+# Use -I (Head) to just see the headers, as this returns a 302 Redirect
+curl -I "https://1024terabox.com/rest/2.0/pcs/file?method=download&amp;app_id=250528&amp;path=/video.mp4&amp;jsToken=TOKEN" \
+  -H "Cookie: ndus=YOUR_COOKIE"
+
+# The output will contain:
+# HTTP/1.1 302 Found
+# Location: https://d10.terabox.com/file/... (This is your dlink)
+```
+</code></pre>
+<p>=== "Python"</p>
+<pre><code>```python
+params = {
+    'method': 'download',
+    'app_id': '250528',
+    'path': '/MyVideo.mp4',
+    'jsToken': js_token
+}
+
+# requests follows redirects by default. 
+# Use stream=True to get the final URL without downloading the body immediately.
+resp = session.get('https://1024terabox.com/rest/2.0/pcs/file', params=params, stream=True)
+
+# The final URL is the direct download link (dlink)
+download_url = resp.url
+print(f"Download URL: {download_url}")
+```
+</code></pre>
+<p>=== "Node.js"</p>
+<pre><code>```javascript
+const resp = await client.get('/rest/2.0/pcs/file', {
+    params: {
+        method: 'download',
+        app_id: '250528',
+        path: '/video.mp4',
+        jsToken: 'TOKEN'
+    },
+    maxRedirects: 0, // Prevent auto-redirect to capture the header
+    validateStatus: status =&gt; status &gt;= 200 &amp;&amp; status &lt; 400
+});
+
+const downloadUrl = resp.headers.location;
+console.log("Direct Link:", downloadUrl);
+```
+</code></pre>
+<hr />
+<h2>2. Download Content</h2>
+<p>Once you have the <code>download_url</code> (dlink), you can fetch the file content.</p>
+<p><strong>Critical Requirements</strong>:
+*   <strong>User-Agent</strong>: You MUST use the exact same User-Agent string used in Step 1. If they mismatch, the server may reject the request (403 Forbidden).
+*   <strong>Cookie</strong>: The <code>ndus</code> cookie is required.
+*   <strong>Range Header</strong>: Highly recommended for large files. It allows you to download in chunks (e.g., "bytes=0-1048575") or resume interrupted downloads.</p>
+<h3>Code Examples</h3>
+<p>=== "cURL"</p>
+<pre><code>```bash
+# Download the file to output.mp4
+curl "https://d10.terabox.com/file/..." \
+  -H "Cookie: ndus=YOUR_COOKIE" \
+  -H "User-Agent: Mozilla/5.0..." \
+  -o output.mp4
+```
+</code></pre>
+<p>=== "Python"</p>
+<pre><code>```python
+headers = {
+    'User-Agent': 'Mozilla/5.0 ...', # Must match previous request
+    'Cookie': 'ndus=...'
+}
+
+# Optional: Download first 1MB only
+headers['Range'] = 'bytes=0-1048575'
+
+# stream=True is efficient for large files
+r = requests.get(download_url, headers=headers, stream=True)
+
+with open('video_part.mp4', 'wb') as f:
+    for chunk in r.iter_content(chunk_size=8192):
+        f.write(chunk)
+```
+</code></pre>
+<p>=== "Node.js"</p>
+<pre><code>```javascript
+const fs = require('fs');
+
+const response = await axios({
+    method: 'get',
+    url: downloadUrl,
+    responseType: 'stream',
+    headers: {
+        'User-Agent': 'Mozilla/5.0 ...', // Match exactly
+        'Cookie': 'ndus=...'
+    }
+});
+
+// Pipe the stream to a file
+const writer = fs.createWriteStream('video.mp4');
+response.data.pipe(writer);
+
+writer.on('finish', () =&gt; console.log('Download complete.'));
+```
+</code></pre>
+        </main>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
+    <script>hljs.highlightAll();</script>
+    <script src="../assets/js/main.js"></script>
+</body>
+</html>

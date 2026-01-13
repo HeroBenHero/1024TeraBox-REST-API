@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>List Files - 1024TeraboxCLI Docs</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Fira+Code&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/atom-one-dark.min.css">
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div style="display: flex; align-items: center;">
+                <button id="menu-toggle" class="menu-toggle"><i class="fas fa-bars"></i></button>
+                <a href="../index.html" class="logo">1024TeraboxCLI Docs</a>
+            </div>
+            <button id="theme-toggle" class="theme-toggle" title="Toggle Dark Mode">
+                <i class="fas fa-moon"></i>
+            </button>
+        </div>
+    </header>
+
+    <div class="container">
+        <nav class="sidebar">
+            <a href="../index.html" class="nav-item">Home</a><div class="nav-group">REST API Reference</div><a href="auth.html" class="nav-item">Authentication</a><a href="account.html" class="nav-item">Account Info</a><a href="list.html" class="nav-item active">File Listing</a><a href="manager.html" class="nav-item">File Operations</a><a href="upload.html" class="nav-item">Upload Flow</a><a href="download.html" class="nav-item">Download Flow</a><a href="share.html" class="nav-item">Sharing</a><a href="save.html" class="nav-item">Save / Transfer</a><a href="search.html" class="nav-item">Search</a><a href="trash.html" class="nav-item">Trash</a>
+        </nav>
+        <main class="main-content">
+            <h1>List Files</h1>
+<p>The List API is used to browse the contents of your Terabox drive. It returns a paginated list of files and directories within a specified folder.</p>
+<h2>List Directory</h2>
+<p><strong>Endpoint</strong>: <code>GET /api/list</code></p>
+<p>This endpoint retrieves metadata for all items in a target path, including file IDs (<code>fs_id</code>), names, sizes, creation times, and thumbnail URLs for images/videos.</p>
+<h3>Parameters</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Type</th>
+<th style="text-align: left;">Required</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>app_id</code></td>
+<td style="text-align: left;">string</td>
+<td style="text-align: left;"><strong>Yes</strong></td>
+<td style="text-align: left;">Always <code>250528</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>jsToken</code></td>
+<td style="text-align: left;">string</td>
+<td style="text-align: left;"><strong>Yes</strong></td>
+<td style="text-align: left;">Your session security token.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>dir</code></td>
+<td style="text-align: left;">string</td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">The absolute path to list. Defaults to root <code>/</code>. Example: <code>/MyVideos</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>num</code></td>
+<td style="text-align: left;">int</td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">Number of items per page. Default <code>100</code>. Max is usually <code>100</code> or <code>1000</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>page</code></td>
+<td style="text-align: left;">int</td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">The page number to retrieve. Default <code>1</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>order</code></td>
+<td style="text-align: left;">string</td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">Sorting field. Options: <code>time</code> (modification time), <code>name</code>, <code>size</code>. Default: <code>time</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>desc</code></td>
+<td style="text-align: left;">int</td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">Sorting direction. <code>1</code> for Descending (newest first), <code>0</code> for Ascending. Default: <code>1</code>.</td>
+</tr>
+</tbody>
+</table>
+<h3>Code Examples</h3>
+<p>=== "cURL"</p>
+<pre><code>```bash
+curl "https://1024terabox.com/api/list?app_id=250528&amp;web=1&amp;channel=dubox&amp;clienttype=0&amp;jsToken=YOUR_TOKEN&amp;dir=/&amp;num=100&amp;order=time&amp;desc=1" \
+  -H "Cookie: ndus=YOUR_COOKIE" \
+  -H "User-Agent: Mozilla/5.0..."
+```
+</code></pre>
+<p>=== "Python"</p>
+<pre><code>```python
+params = {
+    'app_id': '250528',
+    'web': '1',
+    'channel': 'dubox',
+    'clienttype': '0',
+    'jsToken': js_token,
+    'dir': '/',  # Change this to list subfolders
+    'num': '100',
+    'order': 'time',
+    'desc': '1'
+}
+
+resp = session.get('https://1024terabox.com/api/list', params=params)
+data = resp.json()
+
+if data['errno'] == 0:
+    files = data.get('list', [])
+    print(f"Found {len(files)} items.")
+    for f in files:
+        type_str = "DIR " if f['isdir'] == 1 else "FILE"
+        print(f"[{type_str}] {f['server_filename']} ({f['size']} bytes)")
+```
+</code></pre>
+<p>=== "Node.js"</p>
+<pre><code>```javascript
+const resp = await client.get('/api/list', {
+    params: {
+        app_id: '250528',
+        web: '1',
+        channel': 'dubox',
+        clienttype: '0',
+        jsToken: 'YOUR_TOKEN',
+        dir: '/',
+        num: 100,
+        order: 'time',
+        desc: 1
+    }
+});
+
+if (resp.data.errno === 0) {
+    const list = resp.data.list || [];
+    list.forEach(f =&gt; {
+        console.log(`${f.isdir ? 'DIR' : 'FILE'}: ${f.server_filename}`);
+    });
+}
+```
+</code></pre>
+<h3>Response Object</h3>
+<p>The response contains a <code>list</code> array where each object represents a file or folder.</p>
+<pre><code class="language-json">{
+  &quot;errno&quot;: 0,
+  &quot;guid&quot;: 1,
+  &quot;list&quot;: [
+    {
+      &quot;fs_id&quot;: 123456789,
+      &quot;path&quot;: &quot;/MyFolder/image.jpg&quot;,
+      &quot;server_filename&quot;: &quot;image.jpg&quot;,
+      &quot;size&quot;: 102400,
+      &quot;isdir&quot;: 0,
+      &quot;category&quot;: 3,
+      &quot;server_ctime&quot;: 1672531200,
+      &quot;server_mtime&quot;: 1672531200,
+      &quot;thumbs&quot;: {
+          &quot;url1&quot;: &quot;https://...&quot;,
+          &quot;url2&quot;: &quot;https://...&quot;
+      }
+    },
+    {
+      &quot;fs_id&quot;: 987654321,
+      &quot;path&quot;: &quot;/MyFolder/SubFolder&quot;,
+      &quot;server_filename&quot;: &quot;SubFolder&quot;,
+      &quot;size&quot;: 0,
+      &quot;isdir&quot;: 1,
+      &quot;server_ctime&quot;: 1672531200,
+      &quot;server_mtime&quot;: 1672531200
+    }
+  ]
+}
+</code></pre>
+<ul>
+<li><strong><code>fs_id</code></strong>: A unique File System ID. This ID is used in other APIs (like Share or Download).</li>
+<li><strong><code>isdir</code></strong>: <code>1</code> indicates a directory, <code>0</code> indicates a file.</li>
+<li><strong><code>category</code></strong>: File type indicator (<code>1</code>: Video, <code>3</code>: Image, <code>6</code>: Doc, etc).</li>
+</ul>
+        </main>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
+    <script>hljs.highlightAll();</script>
+    <script src="../assets/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Flow - 1024TeraboxCLI Docs</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Fira+Code&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/atom-one-dark.min.css">
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div style="display: flex; align-items: center;">
+                <button id="menu-toggle" class="menu-toggle"><i class="fas fa-bars"></i></button>
+                <a href="../index.html" class="logo">1024TeraboxCLI Docs</a>
+            </div>
+            <button id="theme-toggle" class="theme-toggle" title="Toggle Dark Mode">
+                <i class="fas fa-moon"></i>
+            </button>
+        </div>
+    </header>
+
+    <div class="container">
+        <nav class="sidebar">
+            <a href="../index.html" class="nav-item">Home</a><div class="nav-group">REST API Reference</div><a href="auth.html" class="nav-item">Authentication</a><a href="account.html" class="nav-item">Account Info</a><a href="list.html" class="nav-item">File Listing</a><a href="manager.html" class="nav-item">File Operations</a><a href="upload.html" class="nav-item active">Upload Flow</a><a href="download.html" class="nav-item">Download Flow</a><a href="share.html" class="nav-item">Sharing</a><a href="save.html" class="nav-item">Save / Transfer</a><a href="search.html" class="nav-item">Search</a><a href="trash.html" class="nav-item">Trash</a>
+        </nav>
+        <main class="main-content">
+            <h1>Upload Flow</h1>
+<p>Uploading files to Terabox uses a sophisticated protocol designed for reliability and efficiency. It consists of three distinct phases: <strong>Pre-create</strong>, <strong>Upload</strong>, and <strong>Create</strong>.</p>
+<p>This flow supports:
+*   <strong>Rapid Upload</strong>: If a file with the same MD5 hash already exists on Terabox servers (even from another user), it is instantly added to your drive without re-uploading the data.
+*   <strong>Resumable Uploads</strong>: Large files are split into 4MB blocks, allowing you to retry failed chunks individually.</p>
+<hr />
+<h2>Step 1: Pre-create (Rapid Check)</h2>
+<p><strong>Endpoint</strong>: <code>POST /rest/2.0/xpan/file</code></p>
+<p>In this step, you send the file's metadata and the MD5 hash of each 4MB block. Terabox checks if these blocks already exist.</p>
+<p><strong>Parameters</strong>:
+*   <code>method</code>: <code>precreate</code>
+*   <code>bdstoken</code>: Required.</p>
+<p><strong>Body Data</strong>:
+*   <code>path</code>: Remote destination path.
+*   <code>size</code>: Total file size in bytes.
+*   <code>block_list</code>: A JSON array of MD5 hashes for every 4MB chunk of the file.
+*   <code>autoinit</code>: <code>1</code>.
+*   <code>rtype</code>: <code>1</code>.</p>
+<h3>Code Examples</h3>
+<p>=== "cURL"</p>
+<pre><code>```bash
+# Check if a file (represented by MD5 hashes) exists
+curl -X POST "https://1024terabox.com/rest/2.0/xpan/file?method=precreate&amp;bdstoken=TOKEN&amp;jsToken=TOKEN" \
+  -d "path=/file.mp4&amp;size=10485760&amp;autoinit=1&amp;block_list=[\"MD5_CHUNK_1\",\"MD5_CHUNK_2\"]&amp;rtype=1"
+```
+</code></pre>
+<p>=== "Python"</p>
+<pre><code>```python
+import json
+
+# 1. Calculate MD5 of your file in 4MB chunks
+block_list = ["md5_chunk_1", "md5_chunk_2"] 
+total_size = 10485760
+
+data = {
+    'path': '/remote_path.mp4',
+    'size': str(total_size),
+    'autoinit': '1',
+    'block_list': json.dumps(block_list),
+    'rtype': '1',
+    'jsToken': js_token
+}
+
+resp = session.post(url, params={'method': 'precreate', 'bdstoken': bdstoken}, data=data)
+result = resp.json()
+
+# RESPONSE HANDLING:
+# If result['errno'] == 0:
+#   uploadid = result['uploadid']
+#   needed_blocks = result.get('block_list', [])
+#   if not needed_blocks:
+#       print("Rapid Upload Success!")
+#       # Skip to Step 3 or Done
+```
+</code></pre>
+<p>=== "Node.js"</p>
+<pre><code>```javascript
+const qs = require('qs');
+
+const data = qs.stringify({
+    path: '/remote_path.mp4',
+    size: 10485760,
+    autoinit: 1,
+    block_list: JSON.stringify(['MD5_1', 'MD5_2']),
+    rtype: 1,
+    jsToken: 'TOKEN'
+});
+
+const resp = await client.post('/rest/2.0/xpan/file', data, {
+    params: { method: 'precreate', bdstoken: 'TOKEN' }
+});
+
+const uploadid = resp.data.uploadid;
+// Check resp.data.block_list to see which chunks to upload
+```
+</code></pre>
+<hr />
+<h2>Step 2: Upload Chunks (PCS)</h2>
+<p><strong>Endpoint</strong>: <code>POST https://{node}.1024terabox.com/rest/2.0/pcs/superfile2</code></p>
+<p>If Step 1 returned a list of blocks in <code>block_list</code> (meaning they don't exist on the server), you must upload the binary data for those specific chunks.</p>
+<p><strong>Note</strong>: You must send this request to a PCS (Personal Cloud Storage) upload node (e.g., <code>szb-cdata.1024terabox.com</code> or <code>dm-c-all.terabox.com</code>). You can often reuse the host found in network traffic logs.</p>
+<p><strong>Parameters</strong>:
+*   <code>method</code>: <code>upload</code>
+*   <code>app_id</code>: <code>250528</code>
+*   <code>uploadid</code>: The ID returned from Step 1.
+*   <code>path</code>: Remote path.
+*   <code>partseq</code>: The index of the chunk (0, 1, 2...).
+*   <code>uploadsign</code>: <code>0</code>.</p>
+<p><strong>Body</strong>:
+*   Multipart/Form-Data with a field named <code>file</code> containing the binary data.</p>
+<h3>Code Examples</h3>
+<p>=== "cURL"</p>
+<pre><code>```bash
+# Uploading chunk #0
+curl -X POST "https://szb-cdata.1024terabox.com/rest/2.0/pcs/superfile2?method=upload&amp;app_id=250528&amp;uploadid=ID&amp;path=/file.mp4&amp;partseq=0&amp;uploadsign=0" \
+  -F "file=@chunk0.bin"
+```
+</code></pre>
+<p>=== "Python"</p>
+<pre><code>```python
+# Uploading Chunk #0
+chunk_0_bytes = b'...' # Read 4MB from file
+files = {'file': ('blob', chunk_0_bytes, 'application/octet-stream')}
+
+params = {
+    'method': 'upload',
+    'app_id': '250528',
+    'uploadid': uploadid,
+    'path': '/remote_path.mp4',
+    'partseq': '0',
+    'uploadsign': '0'
+}
+
+# Ensure you are posting to the upload domain
+pcs_url = "https://szb-cdata.1024terabox.com/rest/2.0/pcs/superfile2"
+resp = session.post(pcs_url, params=params, files=files)
+
+# Success response: {"md5": "calculated_md5_of_chunk"}
+```
+</code></pre>
+<p>=== "Node.js"</p>
+<pre><code>```javascript
+const FormData = require('form-data');
+const form = new FormData();
+form.append('file', chunkBuffer, { filename: 'blob' });
+
+await client.post('https://szb-cdata.1024terabox.com/rest/2.0/pcs/superfile2', form, {
+    params: {
+        method: 'upload',
+        app_id: '250528',
+        uploadid: uploadid,
+        path: '/remote_path.mp4',
+        partseq: 0,
+        uploadsign: 0
+    },
+    headers: form.getHeaders()
+});
+```
+</code></pre>
+<hr />
+<h2>Step 3: Create (Finalize)</h2>
+<p><strong>Endpoint</strong>: <code>POST /rest/2.0/xpan/file</code></p>
+<p>After all chunks are uploaded (or if they were already present), this step tells the server to assemble the file.</p>
+<p><strong>Parameters</strong>:
+*   <code>method</code>: <code>create</code>
+*   <code>bdstoken</code>: Required.</p>
+<p><strong>Body Data</strong>:
+*   <code>path</code>: Remote path.
+*   <code>size</code>: Total size.
+*   <code>uploadid</code>: The ID from Step 1.
+*   <code>block_list</code>: JSON list of ALL chunk MD5s (in order).
+*   <code>isdir</code>: <code>0</code>
+*   <code>rtype</code>: <code>1</code></p>
+<h3>Code Examples</h3>
+<p>=== "cURL"</p>
+<pre><code>```bash
+curl -X POST "https://1024terabox.com/rest/2.0/xpan/file?method=create&amp;bdstoken=TOKEN&amp;jsToken=TOKEN" \
+  -d "path=/file.mp4&amp;size=10485760&amp;uploadid=ID&amp;block_list=[\"MD5_1\",\"MD5_2\"]&amp;isdir=0&amp;rtype=1"
+```
+</code></pre>
+<p>=== "Python"</p>
+<pre><code>```python
+data = {
+    'path': '/remote_path.mp4',
+    'size': str(total_size),
+    'uploadid': uploadid,
+    'block_list': json.dumps(block_list), # Must include ALL chunks
+    'isdir': '0',
+    'rtype': '1',
+    'jsToken': js_token
+}
+
+resp = session.post(url, params={'method': 'create', 'bdstoken': bdstoken}, data=data)
+
+# Success if errno == 0
+# Response contains the new file's metadata
+```
+</code></pre>
+<p>=== "Node.js"</p>
+<pre><code>```javascript
+const data = qs.stringify({
+    path: '/remote_path.mp4',
+    size: 10485760,
+    uploadid: uploadid,
+    block_list: JSON.stringify(['MD5_1', 'MD5_2']),
+    isdir: 0,
+    rtype: 1,
+    jsToken: 'TOKEN'
+});
+
+await client.post('/rest/2.0/xpan/file', data, {
+    params: { method: 'create', bdstoken: 'TOKEN' }
+});
+```
+</code></pre>
+        </main>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
+    <script>hljs.highlightAll();</script>
+    <script src="../assets/js/main.js"></script>
+</body>
+</html>

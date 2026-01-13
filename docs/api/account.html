@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Information - 1024TeraboxCLI Docs</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Fira+Code&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/atom-one-dark.min.css">
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div style="display: flex; align-items: center;">
+                <button id="menu-toggle" class="menu-toggle"><i class="fas fa-bars"></i></button>
+                <a href="../index.html" class="logo">1024TeraboxCLI Docs</a>
+            </div>
+            <button id="theme-toggle" class="theme-toggle" title="Toggle Dark Mode">
+                <i class="fas fa-moon"></i>
+            </button>
+        </div>
+    </header>
+
+    <div class="container">
+        <nav class="sidebar">
+            <a href="../index.html" class="nav-item">Home</a><div class="nav-group">REST API Reference</div><a href="auth.html" class="nav-item">Authentication</a><a href="account.html" class="nav-item active">Account Info</a><a href="list.html" class="nav-item">File Listing</a><a href="manager.html" class="nav-item">File Operations</a><a href="upload.html" class="nav-item">Upload Flow</a><a href="download.html" class="nav-item">Download Flow</a><a href="share.html" class="nav-item">Sharing</a><a href="save.html" class="nav-item">Save / Transfer</a><a href="search.html" class="nav-item">Search</a><a href="trash.html" class="nav-item">Trash</a>
+        </nav>
+        <main class="main-content">
+            <h1>Account Information</h1>
+<p>The Account APIs allow you to retrieve details about the authenticated user (such as their User ID, nickname, and avatar) and monitor storage usage (quota).</p>
+<hr />
+<h2>Get User Info</h2>
+<p><strong>Endpoint</strong>: <code>GET /api/user/getinfo</code></p>
+<p>This endpoint returns profile information for the current session. It is often used to verify that the <code>ndus</code> cookie is valid and to retrieve the user's unique ID (<code>uk</code>), which is needed for other operations like sharing or transferring files.</p>
+<h3>Parameters</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Type</th>
+<th style="text-align: left;">Required</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>app_id</code></td>
+<td style="text-align: left;">string</td>
+<td style="text-align: left;"><strong>Yes</strong></td>
+<td style="text-align: left;">The application ID. Always <code>250528</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>jsToken</code></td>
+<td style="text-align: left;">string</td>
+<td style="text-align: left;"><strong>Yes</strong></td>
+<td style="text-align: left;">Your session security token.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>web</code></td>
+<td style="text-align: left;">string</td>
+<td style="text-align: left;"><strong>Yes</strong></td>
+<td style="text-align: left;">Client platform identifier. Always <code>1</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>channel</code></td>
+<td style="text-align: left;">string</td>
+<td style="text-align: left;"><strong>Yes</strong></td>
+<td style="text-align: left;">Channel identifier. Always <code>dubox</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>clienttype</code></td>
+<td style="text-align: left;">string</td>
+<td style="text-align: left;"><strong>Yes</strong></td>
+<td style="text-align: left;">Client type. Always <code>0</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>need_relation</code></td>
+<td style="text-align: left;">int</td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">Set to <code>0</code> to exclude relationship info (followers, etc.). Default: <code>0</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>need_secret_info</code></td>
+<td style="text-align: left;">int</td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">Set to <code>1</code> to include masked private info (email/phone). Default: <code>0</code>.</td>
+</tr>
+</tbody>
+</table>
+<h3>Code Examples</h3>
+<p>=== "cURL"</p>
+<pre><code>```bash
+curl "https://1024terabox.com/api/user/getinfo?app_id=250528&amp;web=1&amp;channel=dubox&amp;clienttype=0&amp;jsToken=YOUR_TOKEN&amp;need_relation=0&amp;need_secret_info=1" \
+  -H "Cookie: ndus=YOUR_COOKIE" \
+  -H "User-Agent: Mozilla/5.0..."
+```
+</code></pre>
+<p>=== "Python"</p>
+<pre><code>```python
+params = {
+    'app_id': '250528',
+    'web': '1',
+    'channel': 'dubox',
+    'clienttype': '0',
+    'jsToken': js_token,
+    'need_relation': '0',
+    'need_secret_info': '1'
+}
+
+resp = session.get('https://1024terabox.com/api/user/getinfo', params=params)
+data = resp.json()
+
+if data['errno'] == 0:
+    user = data['records'][0]
+    print(f"User: {user['uname']} (ID: {user['uk']})")
+```
+</code></pre>
+<p>=== "Node.js"</p>
+<pre><code>```javascript
+const resp = await client.get('/api/user/getinfo', {
+    params: {
+        app_id: '250528',
+        web: '1',
+        channel: 'dubox',
+        clienttype: '0',
+        jsToken: 'YOUR_TOKEN',
+        need_relation: 0,
+        need_secret_info: 1
+    }
+});
+
+if (resp.data.errno === 0) {
+    const user = resp.data.records[0];
+    console.log(`User: ${user.uname}, ID: ${user.uk}`);
+}
+```
+</code></pre>
+<h3>Response Object</h3>
+<pre><code class="language-json">{
+  &quot;errno&quot;: 0,
+  &quot;request_id&quot;: 1234567890,
+  &quot;records&quot;: [
+    {
+      &quot;uk&quot;: 123456789,
+      &quot;uname&quot;: &quot;HeroBen&quot;,
+      &quot;nick_name&quot;: &quot;Hero&quot;,
+      &quot;avatar_url&quot;: &quot;https://...&quot;,
+      &quot;email&quot;: &quot;te***@gmail.com&quot;
+    }
+  ]
+}
+</code></pre>
+<hr />
+<h2>Get Quota</h2>
+<p><strong>Endpoint</strong>: <code>GET /api/quota</code></p>
+<p>This endpoint provides the total storage capacity, used space, and free space in bytes. It is useful for checking if an account has enough space before attempting an upload.</p>
+<h3>Parameters</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Type</th>
+<th style="text-align: left;">Required</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>app_id</code></td>
+<td style="text-align: left;">string</td>
+<td style="text-align: left;"><strong>Yes</strong></td>
+<td style="text-align: left;">Always <code>250528</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>jsToken</code></td>
+<td style="text-align: left;">string</td>
+<td style="text-align: left;"><strong>Yes</strong></td>
+<td style="text-align: left;">Your session security token.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>checkexpire</code></td>
+<td style="text-align: left;">int</td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">Set to <code>1</code> to check if premium status has expired.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>checkfree</code></td>
+<td style="text-align: left;">int</td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">Set to <code>1</code> to calculate free space explicitly.</td>
+</tr>
+</tbody>
+</table>
+<h3>Code Examples</h3>
+<p>=== "cURL"</p>
+<pre><code>```bash
+curl "https://1024terabox.com/api/quota?app_id=250528&amp;web=1&amp;channel=dubox&amp;clienttype=0&amp;jsToken=YOUR_TOKEN&amp;checkexpire=1&amp;checkfree=1" \
+  -H "Cookie: ndus=YOUR_COOKIE"
+```
+</code></pre>
+<p>=== "Python"</p>
+<pre><code>```python
+params = {
+    'app_id': '250528',
+    'web': '1',
+    'channel': 'dubox',
+    'clienttype': '0',
+    'jsToken': js_token,
+    'checkexpire': '1',
+    'checkfree': '1'
+}
+
+resp = session.get('https://1024terabox.com/api/quota', params=params)
+data = resp.json()
+
+if data['errno'] == 0:
+    total_gb = data['total'] / (1024**3)
+    used_gb = data['used'] / (1024**3)
+    print(f"Storage: {used_gb:.2f} GB / {total_gb:.2f} GB")
+```
+</code></pre>
+<p>=== "Node.js"</p>
+<pre><code>```javascript
+const resp = await client.get('/api/quota', {
+    params: {
+        app_id: '250528',
+        web: '1',
+        channel: 'dubox',
+        clienttype: '0',
+        jsToken: 'YOUR_TOKEN',
+        checkexpire: 1,
+        checkfree: 1
+    }
+});
+
+const { total, used } = resp.data;
+console.log(`Used: ${used} bytes of ${total} bytes`);
+```
+</code></pre>
+<h3>Response Object</h3>
+<pre><code class="language-json">{
+  &quot;errno&quot;: 0,
+  &quot;total&quot;: 1099511627776,
+  &quot;used&quot;: 52428800,
+  &quot;free&quot;: 1099459198976,
+  &quot;expire&quot;: false
+}
+</code></pre>
+        </main>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
+    <script>hljs.highlightAll();</script>
+    <script src="../assets/js/main.js"></script>
+</body>
+</html>

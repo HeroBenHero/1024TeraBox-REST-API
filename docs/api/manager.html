@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Manager - 1024TeraboxCLI Docs</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Fira+Code&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/atom-one-dark.min.css">
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div style="display: flex; align-items: center;">
+                <button id="menu-toggle" class="menu-toggle"><i class="fas fa-bars"></i></button>
+                <a href="../index.html" class="logo">1024TeraboxCLI Docs</a>
+            </div>
+            <button id="theme-toggle" class="theme-toggle" title="Toggle Dark Mode">
+                <i class="fas fa-moon"></i>
+            </button>
+        </div>
+    </header>
+
+    <div class="container">
+        <nav class="sidebar">
+            <a href="../index.html" class="nav-item">Home</a><div class="nav-group">REST API Reference</div><a href="auth.html" class="nav-item">Authentication</a><a href="account.html" class="nav-item">Account Info</a><a href="list.html" class="nav-item">File Listing</a><a href="manager.html" class="nav-item active">File Operations</a><a href="upload.html" class="nav-item">Upload Flow</a><a href="download.html" class="nav-item">Download Flow</a><a href="share.html" class="nav-item">Sharing</a><a href="save.html" class="nav-item">Save / Transfer</a><a href="search.html" class="nav-item">Search</a><a href="trash.html" class="nav-item">Trash</a>
+        </nav>
+        <main class="main-content">
+            <h1>File Manager</h1>
+<p>The File Manager API handles standard filesystem operations such as renaming, moving, copying, deleting files, and creating new directories.</p>
+<p><strong>Base Endpoint</strong>: <code>POST /rest/2.0/xpan/file</code></p>
+<p>All operations in this section share a common endpoint but differ by the <code>method</code> or <code>opera</code> (operation) parameter.</p>
+<p><strong>Common Requirements</strong>:
+*   <strong><code>bdstoken</code></strong>: Required for all write operations.
+*   <strong><code>jsToken</code></strong>: Required for all operations.
+*   <strong>POST Data</strong>: Most operations expect a form-encoded body containing a <code>filelist</code> JSON string.</p>
+<hr />
+<h2>1. Rename</h2>
+<p>Renames a file or directory in place.</p>
+<p><strong>Parameters</strong>:
+*   <code>method</code>: <code>filemanager</code>
+*   <code>opera</code>: <code>rename</code></p>
+<p><strong>Body Data</strong>:
+*   <code>filelist</code>: A JSON array of objects, each containing <code>path</code> (current full path) and <code>newname</code> (just the new name, not full path).</p>
+<p>=== "cURL"</p>
+<pre><code>```bash
+curl -X POST "https://1024terabox.com/rest/2.0/xpan/file?method=filemanager&amp;opera=rename&amp;bdstoken=TOKEN&amp;jsToken=TOKEN" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "filelist=[{\"path\":\"/old_name.txt\",\"newname\":\"new_name.txt\"}]"
+```
+</code></pre>
+<p>=== "Python"</p>
+<pre><code>```python
+import json
+
+# Define the rename task
+filelist = [
+    {"path": "/old_name.txt", "newname": "new_name.txt"}
+]
+
+params = {
+    'method': 'filemanager',
+    'opera': 'rename',
+    'bdstoken': bdstoken,
+    'jsToken': js_token
+}
+
+# Payload must be a JSON string inside 'filelist'
+data = {'filelist': json.dumps(filelist)}
+
+resp = session.post('https://1024terabox.com/rest/2.0/xpan/file', params=params, data=data)
+print(resp.json())
+```
+</code></pre>
+<p>=== "Node.js"</p>
+<pre><code>```javascript
+const filelist = JSON.stringify([
+    { path: "/old_name.txt", newname: "new_name.txt" }
+]);
+
+await client.post('/rest/2.0/xpan/file', 
+    `filelist=${encodeURIComponent(filelist)}`, 
+    {
+        params: {
+            method: 'filemanager',
+            opera: 'rename',
+            bdstoken: 'TOKEN',
+            jsToken: 'TOKEN'
+        }
+    }
+);
+```
+</code></pre>
+<hr />
+<h2>2. Move / Copy</h2>
+<p>Moves or Copies files from a source path to a destination directory.</p>
+<p><strong>Parameters</strong>:
+*   <code>method</code>: <code>filemanager</code>
+*   <code>opera</code>: <code>move</code> OR <code>copy</code></p>
+<p><strong>Body Data</strong>:
+*   <code>filelist</code>: A JSON array of objects, each containing:
+    *   <code>path</code>: The full path of the source file.
+    *   <code>dest</code>: The full path of the destination <strong>directory</strong>.
+    *   <code>newname</code>: The name the file should have in the destination (usually same as source name).</p>
+<p>=== "cURL"</p>
+<pre><code>```bash
+# Move Example
+curl -X POST "https://1024terabox.com/rest/2.0/xpan/file?method=filemanager&amp;opera=move&amp;bdstoken=TOKEN&amp;jsToken=TOKEN" \
+  -d "filelist=[{\"path\":\"/source.txt\",\"dest\":\"/target_folder\",\"newname\":\"source.txt\"}]"
+```
+</code></pre>
+<p>=== "Python"</p>
+<pre><code>```python
+# Move Example
+filelist = [
+    {"path": "/source/file.txt", "dest": "/target_folder", "newname": "file.txt"}
+]
+
+params = {
+    'method': 'filemanager',
+    'opera': 'move', # Change to 'copy' for copying
+    'bdstoken': bdstoken,
+    'jsToken': js_token
+}
+
+data = {'filelist': json.dumps(filelist)}
+session.post(url, params=params, data=data)
+```
+</code></pre>
+<p>=== "Node.js"</p>
+<pre><code>```javascript
+// Move Example
+const filelist = JSON.stringify([
+    { path: "/source.txt", dest: "/target", newname: "source.txt" }
+]);
+
+await client.post('/rest/2.0/xpan/file', 
+    `filelist=${encodeURIComponent(filelist)}`, 
+    {
+        params: {
+            method: 'filemanager',
+            opera: 'move', // or 'copy'
+            bdstoken: 'TOKEN',
+            jsToken: 'TOKEN'
+        }
+    }
+);
+```
+</code></pre>
+<hr />
+<h2>3. Delete</h2>
+<p>Permanently deletes files or folders. Usually sends them to the Recycle Bin.</p>
+<p><strong>Parameters</strong>:
+*   <code>method</code>: <code>filemanager</code>
+*   <code>opera</code>: <code>delete</code></p>
+<p><strong>Body Data</strong>:
+*   <code>filelist</code>: A simple JSON array of <strong>strings</strong>, where each string is a full path to delete.</p>
+<p>=== "cURL"</p>
+<pre><code>```bash
+curl -X POST "https://1024terabox.com/rest/2.0/xpan/file?method=filemanager&amp;opera=delete&amp;bdstoken=TOKEN&amp;jsToken=TOKEN" \
+  -d "filelist=[\"/file1.txt\",\"/folder1\"]"
+```
+</code></pre>
+<p>=== "Python"</p>
+<pre><code>```python
+# List of paths to delete
+target_paths = ["/file1.txt", "/folder1"]
+
+params = {
+    'method': 'filemanager',
+    'opera': 'delete',
+    'bdstoken': bdstoken,
+    'jsToken': js_token
+}
+
+data = {'filelist': json.dumps(target_paths)}
+session.post(url, params=params, data=data)
+```
+</code></pre>
+<p>=== "Node.js"</p>
+<pre><code>```javascript
+const targetPaths = JSON.stringify(["/file1.txt", "/folder1"]);
+
+await client.post('/rest/2.0/xpan/file', 
+    `filelist=${encodeURIComponent(targetPaths)}`,
+    {
+        params: {
+            method: 'filemanager',
+            opera: 'delete',
+            bdstoken: 'TOKEN',
+            jsToken: 'TOKEN'
+        }
+    }
+);
+```
+</code></pre>
+<hr />
+<h2>4. Make Directory (Mkdir)</h2>
+<p>Creates a new directory. This uses a different method parameter (<code>create</code>) than the others.</p>
+<p><strong>Parameters</strong>:
+*   <code>method</code>: <code>create</code></p>
+<p><strong>Body Data</strong>:
+*   <code>path</code>: Full path of the new directory.
+*   <code>isdir</code>: Always <code>1</code>.
+*   <code>size</code>: Always <code>0</code>.
+*   <code>block_list</code>: Always <code>[]</code>.
+*   <code>rtype</code>: Always <code>1</code>.</p>
+<p>=== "cURL"</p>
+<pre><code>```bash
+curl -X POST "https://1024terabox.com/rest/2.0/xpan/file?method=create&amp;bdstoken=TOKEN&amp;jsToken=TOKEN" \
+  -d "path=/NewFolder&amp;isdir=1&amp;size=0&amp;block_list=[]&amp;rtype=1"
+```
+</code></pre>
+<p>=== "Python"</p>
+<pre><code>```python
+params = {
+    'method': 'create',
+    'bdstoken': bdstoken,
+    'jsToken': js_token
+}
+
+data = {
+    'path': '/NewFolder',
+    'isdir': '1',
+    'size': '0',
+    'block_list': '[]',
+    'rtype': '1'
+}
+
+resp = session.post(url, params=params, data=data)
+```
+</code></pre>
+<p>=== "Node.js"</p>
+<pre><code>```javascript
+const qs = require('qs');
+
+const data = qs.stringify({
+    path: '/NewFolder',
+    isdir: 1,
+    size: 0,
+    block_list: '[]',
+    rtype: 1
+});
+
+await client.post('/rest/2.0/xpan/file', data, {
+    params: { method: 'create', bdstoken: 'TOKEN', jsToken: 'TOKEN' }
+});
+```
+</code></pre>
+        </main>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
+    <script>hljs.highlightAll();</script>
+    <script src="../assets/js/main.js"></script>
+</body>
+</html>

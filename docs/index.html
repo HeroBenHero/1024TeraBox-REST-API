@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TeraBox REST API Documentation - 1024TeraboxCLI Docs</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Fira+Code&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/atom-one-dark.min.css">
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div style="display: flex; align-items: center;">
+                <button id="menu-toggle" class="menu-toggle"><i class="fas fa-bars"></i></button>
+                <a href="index.html" class="logo">1024TeraboxCLI Docs</a>
+            </div>
+            <button id="theme-toggle" class="theme-toggle" title="Toggle Dark Mode">
+                <i class="fas fa-moon"></i>
+            </button>
+        </div>
+    </header>
+
+    <div class="container">
+        <nav class="sidebar">
+            <a href="index.html" class="nav-item active">Home</a><div class="nav-group">REST API Reference</div><a href="api/auth.html" class="nav-item">Authentication</a><a href="api/account.html" class="nav-item">Account Info</a><a href="api/list.html" class="nav-item">File Listing</a><a href="api/manager.html" class="nav-item">File Operations</a><a href="api/upload.html" class="nav-item">Upload Flow</a><a href="api/download.html" class="nav-item">Download Flow</a><a href="api/share.html" class="nav-item">Sharing</a><a href="api/save.html" class="nav-item">Save / Transfer</a><a href="api/search.html" class="nav-item">Search</a><a href="api/trash.html" class="nav-item">Trash</a>
+        </nav>
+        <main class="main-content">
+            <h1>TeraBox REST API Documentation</h1>
+<p>Comprehensive technical documentation for the unofficial TeraBox REST API. This repository serves as a reference for developers looking to interact with TeraBox services programmatically across various platforms and languages.</p>
+<h2>🛠 REST API Reference</h2>
+<ul>
+<li><a href="api/auth.md">Authentication</a></li>
+<li><a href="api/account.md">Account Info</a></li>
+<li><a href="api/list.md">File Listing</a></li>
+<li><a href="api/manager.md">File Operations</a></li>
+<li><a href="api/upload.md">Upload Flow</a></li>
+<li><a href="api/download.md">Download Flow</a></li>
+<li><a href="api/share.md">Sharing</a></li>
+<li><a href="api/save.md">Save / Transfer</a></li>
+<li><a href="api/search.md">Search</a></li>
+<li><a href="api/trash.md">Trash</a></li>
+</ul>
+<hr />
+<h1>Unofficial 1024TeraboxCLI REST API Reference</h1>
+<p>Welcome to the <strong>Unofficial 1024TeraboxCLI REST API</strong> reference. This documentation describes the internal HTTP endpoints used by Terabox's web interface, allowing developers to interact with the service programmatically in <strong>any language</strong> (Python, JavaScript, Go, etc.).</p>
+<h2>Base Configuration</h2>
+<ul>
+<li><strong>API Domain</strong>: <code>https://dm.1024terabox.com</code></li>
+<li><strong>PCS (Upload) Domain</strong>: <code>https://{node}.1024terabox.com</code> (e.g., <code>szb-cdata.1024terabox.com</code>)</li>
+</ul>
+<h2>Common Headers</h2>
+<p>Most requests require the following headers to mimic a browser:</p>
+<pre><code class="language-http">User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36
+Referer: https://dm.1024terabox.com/main?category=all
+Origin: https://dm.1024terabox.com
+Content-Type: application/x-www-form-urlencoded (for POST)
+</code></pre>
+<h2>Common Parameters</h2>
+<p>Almost every API call requires these query parameters:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Value (Default)</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>app_id</code></td>
+<td style="text-align: left;"><code>250528</code></td>
+<td style="text-align: left;">The application ID for the web client.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>web</code></td>
+<td style="text-align: left;"><code>1</code></td>
+<td style="text-align: left;">Indicates a web client request.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>channel</code></td>
+<td style="text-align: left;"><code>dubox</code></td>
+<td style="text-align: left;">The channel identifier.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>clienttype</code></td>
+<td style="text-align: left;"><code>0</code></td>
+<td style="text-align: left;">Client type identifier.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>jsToken</code></td>
+<td style="text-align: left;"><em>Dynamic</em></td>
+<td style="text-align: left;">A calculated token required for security (See Authentication).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>bdstoken</code></td>
+<td style="text-align: left;"><em>Dynamic</em></td>
+<td style="text-align: left;">A session-specific token (often optional for read ops).</td>
+</tr>
+</tbody>
+</table>
+<h2>Response Format</h2>
+<p>Responses are typically JSON.</p>
+<p><strong>Success:</strong></p>
+<pre><code class="language-json">{
+  &quot;errno&quot;: 0,
+  &quot;request_id&quot;: 123456789,
+  &quot;data&quot;: { ... }
+}
+</code></pre>
+<p><strong>Error:</strong></p>
+<pre><code class="language-json">{
+  &quot;errno&quot;: -6,
+  &quot;errmsg&quot;: &quot;User not logged in&quot;
+}
+</code></pre>
+        </main>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
+    <script>hljs.highlightAll();</script>
+    <script src="assets/js/main.js"></script>
+</body>
+</html>

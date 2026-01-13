@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sharing - 1024TeraboxCLI Docs</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Fira+Code&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/atom-one-dark.min.css">
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div style="display: flex; align-items: center;">
+                <button id="menu-toggle" class="menu-toggle"><i class="fas fa-bars"></i></button>
+                <a href="../index.html" class="logo">1024TeraboxCLI Docs</a>
+            </div>
+            <button id="theme-toggle" class="theme-toggle" title="Toggle Dark Mode">
+                <i class="fas fa-moon"></i>
+            </button>
+        </div>
+    </header>
+
+    <div class="container">
+        <nav class="sidebar">
+            <a href="../index.html" class="nav-item">Home</a><div class="nav-group">REST API Reference</div><a href="auth.html" class="nav-item">Authentication</a><a href="account.html" class="nav-item">Account Info</a><a href="list.html" class="nav-item">File Listing</a><a href="manager.html" class="nav-item">File Operations</a><a href="upload.html" class="nav-item">Upload Flow</a><a href="download.html" class="nav-item">Download Flow</a><a href="share.html" class="nav-item active">Sharing</a><a href="save.html" class="nav-item">Save / Transfer</a><a href="search.html" class="nav-item">Search</a><a href="trash.html" class="nav-item">Trash</a>
+        </nav>
+        <main class="main-content">
+            <h1>Sharing</h1>
+<p>The Sharing API allows you to create public links for files or folders, list your existing active shares, and cancel (delete) shares.</p>
+<h2>Create Share</h2>
+<p><strong>Endpoint</strong>: <code>POST /share/pset</code></p>
+<p>This generates a public link (e.g., <code>terabox.com/s/1abc...</code>) for a list of file IDs.</p>
+<h3>Parameters</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Type</th>
+<th style="text-align: left;">Required</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>jsToken</code></td>
+<td style="text-align: left;">string</td>
+<td style="text-align: left;"><strong>Yes</strong></td>
+<td style="text-align: left;">Session token.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Body Data</strong>:
+*   <code>fid_list</code>: JSON array of File IDs (<code>fs_id</code>) to share.
+*   <code>schannel</code>: <code>0</code>.
+*   <code>channel_list</code>: <code>[]</code> or <code>[0]</code>.
+*   <code>period</code>: <code>0</code> for permanent, <code>1</code> for 1 day, <code>7</code> for 7 days, <code>30</code> for 30 days.
+*   <code>public</code>: <code>1</code> (Public link) or <code>0</code> (Private link with password - requires extra params).</p>
+<h3>Code Examples</h3>
+<p>=== "cURL"</p>
+<pre><code>```bash
+curl -X POST "https://1024terabox.com/share/pset?jsToken=TOKEN" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "fid_list=[12345]&amp;schannel=0&amp;channel_list=[]&amp;period=0&amp;public=1"
+```
+</code></pre>
+<p>=== "Python"</p>
+<pre><code>```python
+import json
+
+# List of file IDs (fs_id) to share
+fid_list = [12345, 67890]
+
+data = {
+    'schannel': '0',
+    'channel_list': '[]',
+    'period': '0', # 0 = Permanent
+    'path_list': '["/file1"]', # Optional if fid_list provided
+    'fid_list': json.dumps(fid_list),
+    'public': '1'
+}
+
+resp = session.post('https://1024terabox.com/share/pset', params={'jsToken': js_token}, data=data)
+result = resp.json()
+
+if result['errno'] == 0:
+    print(f"Share Link: {result['shorturl']}") # e.g. "1aBcDeF"
+```
+</code></pre>
+<p>=== "Node.js"</p>
+<pre><code>```javascript
+const qs = require('qs');
+
+const data = qs.stringify({
+    fid_list: JSON.stringify([12345]),
+    schannel: 0,
+    channel_list: '[]',
+    period: 0,
+    public: 1
+});
+
+const resp = await client.post('/share/pset', data, {
+    params: { jsToken: 'TOKEN' }
+});
+console.log("Short URL:", resp.data.shorturl);
+```
+</code></pre>
+<hr />
+<h2>List Shares</h2>
+<p><strong>Endpoint</strong>: <code>GET /share/teratransfer/sharelist</code></p>
+<p>Retrieves a paginated list of all active shares created by your account.</p>
+<h3>Parameters</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Type</th>
+<th style="text-align: left;">Required</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>app_id</code></td>
+<td style="text-align: left;">string</td>
+<td style="text-align: left;"><strong>Yes</strong></td>
+<td style="text-align: left;"><code>250528</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>jsToken</code></td>
+<td style="text-align: left;">string</td>
+<td style="text-align: left;"><strong>Yes</strong></td>
+<td style="text-align: left;">Session token.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>page</code></td>
+<td style="text-align: left;">int</td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">Page number. Default <code>1</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>page_size</code></td>
+<td style="text-align: left;">int</td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">Items per page. Default <code>100</code>.</td>
+</tr>
+</tbody>
+</table>
+<h3>Code Examples</h3>
+<p>=== "cURL"</p>
+<pre><code>```bash
+curl "https://1024terabox.com/share/teratransfer/sharelist?app_id=250528&amp;web=1&amp;page=1&amp;page_size=100&amp;jsToken=TOKEN" \
+  -H "Cookie: ndus=YOUR_COOKIE"
+```
+</code></pre>
+<p>=== "Python"</p>
+<pre><code>```python
+params = {
+    'app_id': '250528',
+    'web': '1',
+    'page': '1',
+    'page_size': '100',
+    'jsToken': js_token
+}
+
+resp = session.get('https://1024terabox.com/share/teratransfer/sharelist', params=params)
+shares = resp.json().get('data', {}).get('share_list', [])
+
+for share in shares:
+    print(f"ID: {share['share_id']} | Link: {share['shorturl']}")
+```
+</code></pre>
+<p>=== "Node.js"</p>
+<pre><code>```javascript
+const resp = await client.get('/share/teratransfer/sharelist', {
+    params: {
+        app_id: '250528',
+        web: 1,
+        page: 1,
+        page_size: 100,
+        jsToken: 'TOKEN'
+    }
+});
+
+const shares = resp.data.data.share_list || [];
+console.log(shares);
+```
+</code></pre>
+<hr />
+<h2>Cancel Share</h2>
+<p><strong>Endpoint</strong>: <code>POST /share/cancel</code></p>
+<p>Revokes a shared link. The files are <strong>not</strong> deleted from your drive, but the public link will stop working.</p>
+<h3>Parameters</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Type</th>
+<th style="text-align: left;">Required</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>bdstoken</code></td>
+<td style="text-align: left;">string</td>
+<td style="text-align: left;"><strong>Yes</strong></td>
+<td style="text-align: left;">Required for write operation.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Body Data</strong>:
+*   <code>shareid_list</code>: JSON array of Share IDs (integers) to cancel.</p>
+<h3>Code Examples</h3>
+<p>=== "cURL"</p>
+<pre><code>```bash
+curl -X POST "https://1024terabox.com/share/cancel?bdstoken=TOKEN" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "shareid_list=[123456]"
+```
+</code></pre>
+<p>=== "Python"</p>
+<pre><code>```python
+share_ids = [123456, 789012]
+
+data = {
+    'shareid_list': json.dumps(share_ids)
+}
+
+session.post('https://1024terabox.com/share/cancel', params={'bdstoken': bdstoken}, data=data)
+```
+</code></pre>
+<p>=== "Node.js"</p>
+<pre><code>```javascript
+const data = qs.stringify({
+    shareid_list: JSON.stringify([123456])
+});
+
+await client.post('/share/cancel', data, {
+    params: { bdstoken: 'TOKEN' }
+});
+```
+</code></pre>
+        </main>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
+    <script>hljs.highlightAll();</script>
+    <script src="../assets/js/main.js"></script>
+</body>
+</html>
